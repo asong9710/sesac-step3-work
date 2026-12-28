@@ -41,7 +41,7 @@ day16_03_layered_service/
 저장소 맨 위 `.env` 에 `UPSTAGE_API_KEY` 가 있어야 서버가 켜집니다. 실습 02 의 서버를 `Ctrl+C` 로 끄고, 터미널 두 개에서 이 폴더(`내작업/day16_FastAPI_Layered/day16_03_layered_service`)로 옮겨 하나씩 켭니다.
 
 ```bash
-uv run uvicorn app.main:app          # API. 자동 문서는 http://127.0.0.1:8000/docs
+uv run uvicorn app.main:app --reload          # API. 자동 문서는 http://127.0.0.1:8000/docs
 uv run streamlit run front/app.py    # 화면. http://localhost:8501
 ```
 
