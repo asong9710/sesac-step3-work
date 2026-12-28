@@ -27,7 +27,7 @@ README 01절을 기준으로 확정한 명세입니다. 요청과 응답의 JSON
 
 | 메서드 | 주소 | 하는 일 | 쓰는 사람 | 요청 | 응답 | 상태 코드 |
 |---|---|---|---|---|---|---|
-| POST | `/idols/{idol_id}/messages` | 아이돌에게 말을 보내고 답과 사진 받기 | 로그인한 회원 | Authorization: Bearer 발급된_토큰<br>경로: idol_id = 1<br>JSON: {"content": "새벽 라디오 사진 보내 줘"} | {"reply": "여기 있어, 응!", "image_url": "/photos/example.png"} | 상태 코드 200 답변 성공 · 401 토큰 오류 · 404 없는 아이돌 · 422 ID 형식 오류 또는 빈 말 |
+| POST | `/idols/{idol_id}/messages` | 아이돌에게 말을 보내고 답과 사진 받기 | 로그인한 회원 | Authorization: Bearer 발급된_토큰<br>경로: idol_id = 1<br>JSON: {"content": "새벽 라디오 사진 보내 줘"} | {"reply": "여기 있어, 응!", "image_url": "/photos/example.png"} (사진이 없거나 생성에 실패하면 image_url은 null) | 상태 코드 200 답변 성공 또는 사진 생성 실패 · 401 토큰 오류 · 404 없는 아이돌 · 422 ID 형식 오류 또는 빈 말 · 503 모델 답변 실패 |
 | GET | `/idols/{idol_id}/messages` | 내가 해당 아이돌과 나눈 대화와 사진 보기 | 로그인한 회원 | Authorization: Bearer 발급된_토큰<br>경로: idol_id = 1 | [{"role": "user", "content": "안녕", "image_url": null}, {"role": "assistant", "content": "안녕, 응!", "image_url": null}] | 상태 코드 200 조회 성공 (대화 없으면 []) · 401 토큰 오류 · 404 없는 아이돌 · 422 ID 형식 오류 |
 
 ## 메모 — `app/api/memos.py`

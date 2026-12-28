@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime, timezone
 
 
 def list_schedules(connection: sqlite3.Connection, idol_id: int | None, start: str | None, end: str | None) -> list[dict]:
@@ -33,3 +34,18 @@ def add_schedule(
         (cursor.lastrowid,),
     ).fetchone()
     return dict(row)
+
+
+def next_schedule(connection: sqlite3.Connection, idol_id: int, now: datetime) -> dict | None:
+    rows = connection.execute(
+        """SELECT id, idol_id, title, kind, starts_at FROM schedules
+           WHERE idol_id = ?""",
+        (idol_id,),
+    ).fetchall()
+    future = []
+    for row in rows:
+        schedule = dict(row)
+        starts_at = datetime.fromisoformat(schedule["starts_at"])
+        if starts_at.astimezone(timezone.utc) >= now.astimezone(timezone.utc):
+            future.append((starts_at.astimezone(timezone.utc), schedule))
+    return min(future, key=lambda item: item[0])[1] if future else None

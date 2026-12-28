@@ -43,6 +43,26 @@ def initialize_database() -> None:
             idol_id INTEGER NOT NULL REFERENCES idols(id),
             content TEXT NOT NULL
         )""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            idol_id INTEGER NOT NULL REFERENCES idols(id),
+            role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+            content TEXT NOT NULL,
+            image_url TEXT,
+            created_at TEXT NOT NULL
+        )""")
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_messages_owner_idol ON messages(user_id, idol_id, id)"
+        )
+        connection.execute("""CREATE TABLE IF NOT EXISTS photo_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            idol_id INTEGER NOT NULL REFERENCES idols(id),
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('pending', 'sent', 'failed', 'blocked')),
+            image_url TEXT
+        )""")
         if connection.execute("SELECT 1 FROM idols LIMIT 1").fetchone() is None:
             with (BASE_DIR / "data" / "idols.json").open(encoding="utf-8") as file:
                 idols = json.load(file)

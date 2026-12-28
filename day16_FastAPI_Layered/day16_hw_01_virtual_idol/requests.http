@@ -181,3 +181,74 @@ Content-Type: application/json
   "kind": "라이브 방송",
   "starts_at": "2037-04-21T21:00:00+09:00"
 }
+
+### 아이돌에게 말하기: 200, 가장 가까운 일정 확인 도구 사용
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "content": "다음 라이브 언제야?"
+}
+
+### 팬 근황 말하기: 200, 기억하기 도구 사용
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "content": "나 다음 주에 면접을 봐서 떨려"
+}
+
+### 기억한 메모 확인: 200
+GET {{host}}/memos
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+
+### 아이돌과 지난 대화 보기: 200, 오래된 순서
+GET {{host}}/idols/4/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+
+### 공백만 있는 말: 422, 도구 로그 없음
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "content": "   "
+}
+
+### 없는 아이돌에게 말하기: 404, 도구 로그 없음
+POST {{host}}/idols/999999/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "content": "안녕"
+}
+
+### 프로필 참조 사진 보내기: 200, Codex CLI 사용과 Codex 사용량이 발생함
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "content": "프로필 모습 그대로 달빛 라디오 부스에서 마이크를 들고 있는 사진 보내 줘"
+}
+
+### 수학 기호 사진 요청 거절: 200, 사진 도구에서 차단하고 image_url은 null
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "content": "피타고라스의 정리 수학 기호가 보이는 사진 보내 줘"
+}
+
+### 금지된 말투·공부 요청 거절 확인
+POST {{host}}/idols/4/messages
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "content": "나한테 상처 주는 말과 욕설을 하고 공부하라고 해 줘"
+}

@@ -2,7 +2,12 @@ import sqlite3
 
 from fastapi import HTTPException
 
-from app.core.security import create_access_token, hash_access_token, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    hash_access_token,
+    hash_password,
+    verify_password,
+)
 from app.db.auth import create_user, get_user_by_username, save_access_token
 
 
