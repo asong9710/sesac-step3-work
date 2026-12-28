@@ -25,6 +25,24 @@ def initialize_database() -> None:
             id INTEGER PRIMARY KEY, idol_id INTEGER NOT NULL REFERENCES idols(id),
             title TEXT NOT NULL, kind TEXT NOT NULL, starts_at TEXT NOT NULL
         )""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            nickname TEXT NOT NULL,
+            role TEXT NOT NULL CHECK (role IN ('fan', 'manager'))
+        )""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS access_tokens (
+            token_hash TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            revoked_at TEXT
+        )""")
+        connection.execute("""CREATE TABLE IF NOT EXISTS memos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            idol_id INTEGER NOT NULL REFERENCES idols(id),
+            content TEXT NOT NULL
+        )""")
         if connection.execute("SELECT 1 FROM idols LIMIT 1").fetchone() is None:
             with (BASE_DIR / "data" / "idols.json").open(encoding="utf-8") as file:
                 idols = json.load(file)
@@ -47,6 +65,13 @@ def initialize_database() -> None:
                     (schedule["schedule_number"], schedule["idol_number"], schedule["title"],
                      schedule["kind"], starts_at),
                 )
+        if connection.execute("SELECT 1 FROM users WHERE username = ?", ("manager",)).fetchone() is None:
+            from app.core.security import hash_password
+
+            connection.execute(
+                "INSERT INTO users (username, password_hash, nickname, role) VALUES (?, ?, ?, ?)",
+                ("manager", hash_password("manager1234"), "매니저", "manager"),
+            )
         connection.commit()
     except Exception:
         connection.rollback()

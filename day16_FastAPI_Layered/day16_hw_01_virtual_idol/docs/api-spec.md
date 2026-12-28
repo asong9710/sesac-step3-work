@@ -19,7 +19,7 @@ README 01절을 기준으로 확정한 명세입니다. 요청과 응답의 JSON
 
 | 메서드 | 주소 | 하는 일 | 쓰는 사람 | 요청 | 응답 | 상태 코드 |
 |---|---|---|---|---|---|---|
-| POST | `/auth/signup` | 팬 가입하기 | 누구나 | JSON: {"username": "fan1", "password": "example123", "nickname": "별이"} | {"id": 10, "username": "fan1", "nickname": "별이", "role": "fan"} | 상태 코드 201 가입 성공 · 409 아이디 중복 · 422 필수 값 누락, 빈 값 또는 공백만 입력 |
+| POST | `/auth/signup` | 팬 가입하기 | 누구나 | JSON: {"username": "fan1", "password": "example123", "nickname": "별이"}. 아이디, 비밀번호, 닉네임은 각각 4자 이상 | {"id": 10, "username": "fan1", "nickname": "별이", "role": "fan"} | 상태 코드 201 가입 성공 · 409 아이디 중복 · 422 필수 값 누락, 빈 값, 공백만 입력 또는 필수 문자열 4자 미만 |
 | POST | `/auth/login` | 로그인하고 토큰 받기 | 누구나 | JSON: {"username": "fan1", "password": "example123"} | {"access_token": "발급된_토큰", "token_type": "bearer"} | 상태 코드 200 로그인 성공 · 401 아이디 또는 비밀번호 불일치 · 422 필수 값 누락 또는 빈 값 |
 | GET | `/auth/me` | 내 닉네임과 역할 보기 | 로그인한 회원 | Authorization: Bearer 발급된_토큰 | {"nickname": "별이", "role": "fan"} | 상태 코드 200 조회 성공 · 401 토큰 없음, 오류 또는 만료 |
 

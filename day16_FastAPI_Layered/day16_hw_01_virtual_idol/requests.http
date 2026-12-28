@@ -31,3 +31,153 @@ GET {{host}}/schedules?month=2027-13
 
 ### 프로필 사진
 GET {{host}}/profiles/my_idol_1.png
+
+### 팬 가입: 201
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "username": "day16_fan1",
+  "password": "fanpass1",
+  "nickname": "별빛팬님"
+}
+
+### 중복 아이디 가입: 409
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "username": "day16_fan1",
+  "password": "fanpass1",
+  "nickname": "별빛팬님"
+}
+
+### 짧은 아이디 가입: 422
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "username": "abc",
+  "password": "fanpass1",
+  "nickname": "별빛팬님"
+}
+
+### 팬 로그인: 200
+# @name fan_login
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "day16_fan1",
+  "password": "fanpass1"
+}
+
+### 틀린 비밀번호 로그인: 401과 WWW-Authenticate: Bearer
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "day16_fan1",
+  "password": "wrongpass"
+}
+
+### 팬 내 정보: 200
+GET {{host}}/auth/me
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+
+### 토큰 없이 메모 보기: 401과 WWW-Authenticate: Bearer
+GET {{host}}/memos
+
+### 잘못된 토큰으로 메모 보기: 401과 WWW-Authenticate: Bearer
+GET {{host}}/memos
+Authorization: Bearer invalid-token
+
+### 팬 메모 보기: 200
+GET {{host}}/memos
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+
+### 없는 메모 삭제: 404
+DELETE {{host}}/memos/999999
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+
+### 내 메모 삭제: 204 (내 메모 ID로 바꾸고, 메모가 준비된 뒤 확인)
+DELETE {{host}}/memos/123
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+
+### 다른 팬의 메모 삭제: 403 (다른 팬 소유 메모 ID로 바꾸고 확인)
+DELETE {{host}}/memos/456
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+
+### 매니저 로그인: 200
+# @name manager_login
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "manager",
+  "password": "manager1234"
+}
+
+### 매니저 내 정보: 200
+GET {{host}}/auth/me
+Authorization: Bearer {{manager_login.response.body.$.access_token}}
+
+### 팬이 일정 등록: 403
+POST {{host}}/manager/schedules
+Authorization: Bearer {{fan_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "idol_id": 4,
+  "title": "연습 일정",
+  "kind": "라이브 방송",
+  "starts_at": "2037-04-20T21:00:00+09:00"
+}
+
+### 매니저 일정 등록: 201
+POST {{host}}/manager/schedules
+Authorization: Bearer {{manager_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "idol_id": 4,
+  "title": "연습 일정",
+  "kind": "라이브 방송",
+  "starts_at": "2037-04-20T21:00:00+09:00"
+}
+
+### 같은 시각 일정 중복 등록: 409
+POST {{host}}/manager/schedules
+Authorization: Bearer {{manager_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "idol_id": 4,
+  "title": "다른 이름의 일정",
+  "kind": "라이브 방송",
+  "starts_at": "2037-04-20T12:00:00Z"
+}
+
+### 형식이 잘못된 일정 시각: 422
+POST {{host}}/manager/schedules
+Authorization: Bearer {{manager_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "idol_id": 4,
+  "title": "잘못된 시각 일정",
+  "kind": "라이브 방송",
+  "starts_at": "내일"
+}
+
+### 없는 아이돌 일정 등록: 404
+POST {{host}}/manager/schedules
+Authorization: Bearer {{manager_login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "idol_id": 999999,
+  "title": "없는 아이돌 일정",
+  "kind": "라이브 방송",
+  "starts_at": "2037-04-21T21:00:00+09:00"
+}
