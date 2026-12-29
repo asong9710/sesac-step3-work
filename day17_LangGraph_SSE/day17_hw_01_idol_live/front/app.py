@@ -14,11 +14,12 @@ st.markdown(
     .lake-hero {
         background: linear-gradient(115deg, #ffe7cd 0%, #f7b58a 48%, #7b8cc0 100%);
         border: 1px solid #e3cdbb;
-        border-radius: 24px;
-        padding: 1.4rem 1.7rem;
-        margin: 0.25rem 0 1.3rem;
+        border-radius: 16px;
+        padding: 0.7rem 1.1rem;
+        margin: 0.2rem 0 0.9rem;
     }
-    .lake-hero p { color: #4a3f63; margin-bottom: 0; }
+    .lake-hero h1 { font-size: 1.35rem; margin: 0 0 0.25rem; padding: 0; }
+    .lake-hero p { color: #4a3f63; margin-bottom: 0; font-size: 0.86rem; line-height: 1.5; }
     div[data-testid="stMetric"] { background: #fffaf5; border-radius: 16px; padding: 0.8rem; }
     div.stButton > button[kind="primary"] { background: #ef8f5c; color: #2a2140; border: 0; }
     div.stButton > button[kind="primary"]:hover { background: #dd7c47; color: #1f1832; }

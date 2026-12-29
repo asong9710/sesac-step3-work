@@ -25,50 +25,55 @@ def show_api_error(error: Exception) -> None:
         st.error(str(error))
 
 
-def speaking_animation(first_image: str, second_image: str, name: str) -> str:
-    safe_first = escape(first_image, quote=True)
-    safe_second = escape(second_image, quote=True)
-    safe_name = escape(name, quote=True)
-    return f"""
-    <style>
-    .idol-speaking {{
-        position: relative;
-        width: 190px;
-        height: 250px;
-        overflow: hidden;
-        border-radius: 20px;
-        background: #fff9e7;
-    }}
-    .idol-speaking img {{
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        animation-duration: 1.2s;
-        animation-iteration-count: infinite;
-        animation-timing-function: steps(1, end);
-    }}
-    .idol-speaking .first {{ animation-name: idol-first-frame; }}
-    .idol-speaking .second {{ animation-name: idol-second-frame; }}
-    @keyframes idol-first-frame {{
-        0%, 49.99% {{ opacity: 1; }}
-        50%, 100% {{ opacity: 0; }}
-    }}
-    @keyframes idol-second-frame {{
-        0%, 49.99% {{ opacity: 0; }}
-        50%, 100% {{ opacity: 1; }}
-    }}
-    @media (prefers-reduced-motion: reduce) {{
-        .idol-speaking .first {{ animation: none; opacity: 1; }}
-        .idol-speaking .second {{ animation: none; opacity: 0; }}
-    }}
-    </style>
-    <div class="idol-speaking" role="img" aria-label="{safe_name}가 말하는 중">
-        <img class="first" src="{safe_first}" alt="" />
-        <img class="second" src="{safe_second}" alt="" />
-    </div>
-    """
+CHAT_CSS = """
+<style>
+.chat-log { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.2rem 0 0.7rem; }
+.chat-row { display: flex; align-items: flex-end; gap: 0.5rem; }
+.chat-row.me { justify-content: flex-end; }
+.chat-row.idol { justify-content: flex-start; }
+/* 전신 사진이라 얼굴만 보이게 확대해서 자릅니다. object-fit 은 넘치는 부분에만 먹혀 부족합니다 */
+.chat-avatar { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 34px;
+               background-color: #fffaf5; background-repeat: no-repeat;
+               background-size: 200% auto; background-position: 50% 3%;
+               border: 1px solid #e3cdbb; }
+.chat-bubble { max-width: 74%; padding: 0.6rem 0.85rem; border-radius: 18px;
+               line-height: 1.55; font-size: 0.95rem; word-break: break-word; }
+.chat-row.idol .chat-bubble { background: #fffaf5; color: #2a2140;
+                              border: 1px solid #ecdfd4; border-bottom-left-radius: 6px; }
+.chat-row.me .chat-bubble { background: #ef8f5c; color: #2a2140;
+                            border-bottom-right-radius: 6px; }
+.chat-bubble img.chat-photo { display: block; margin-top: 0.5rem; border-radius: 12px;
+                              max-width: 240px !important; width: 100% !important; height: auto; }
+.chat-status { color: #7a6e92; font-style: italic; }
+.chat-typing i { display: inline-block; width: 5px; height: 5px; margin-right: 3px;
+                 border-radius: 50%; background: #b3a6c6; animation: chat-bounce 1.1s infinite; }
+.chat-typing i:nth-child(2) { animation-delay: 0.15s; }
+.chat-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chat-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+    30% { transform: translateY(-4px); opacity: 1; }
+}
+</style>
+"""
+TYPING_DOTS = "<span class='chat-typing'><i></i><i></i><i></i></span>"
+
+
+def chat_bubble(role: str, body_html: str, avatar: str | None = None) -> str:
+    """메신저처럼 보이게 한 줄을 만듭니다. 팬은 오른쪽, 아이돌은 왼쪽입니다."""
+    if role == "user":
+        return f"<div class='chat-row me'><div class='chat-bubble'>{body_html}</div></div>"
+    face = (
+        f"<div class='chat-avatar' style=\"background-image: url('{escape(avatar, quote=True)}')\"></div>"
+        if avatar else ""
+    )
+    return f"<div class='chat-row idol'>{face}<div class='chat-bubble'>{body_html}</div></div>"
+
+
+def message_body(content: str, photo: str | None = None) -> str:
+    body = escape(content).replace("\n", "<br>")
+    if photo:
+        body += f"<img class='chat-photo' src='{escape(photo, quote=True)}' alt=''>"
+    return body
 
 
 try:
@@ -100,26 +105,15 @@ except (ApiError, ApiConnectionError) as error:
     show_api_error(error)
     st.stop()
 
-hero_col, image_col = st.columns([1.35, 1], vertical_alignment="center")
-with hero_col:
-    hero_name = escape(profile["name"])
-    catchphrase = escape(profile.get("catchphrase", "오늘은 어떤 이야기 나눌까?"))
-    world = escape(profile.get("world", ""))
-    st.markdown(
-        f"<section class='lake-hero'><h1>{hero_name}와 옥탑방에서</h1>"
-        f"<p>{catchphrase}</p><p>{world}</p></section>",
-        unsafe_allow_html=True,
-    )
-with image_col:
-    image_urls = [image_url(path) for path in profile.get("image_urls", [])]
-    if image_urls:
-        if st.session_state.get("speaking_idol_id") == profile["id"] and len(image_urls) >= 2:
-            st.markdown(
-                speaking_animation(image_urls[0], image_urls[1], profile["name"]),
-                unsafe_allow_html=True,
-            )
-        else:
-            st.image(image_urls[0], caption=profile["name"], width=190)
+hero_name = escape(profile["name"])
+catchphrase = escape(profile.get("catchphrase", "오늘은 어떤 이야기 나눌까?"))
+world = escape(profile.get("world", ""))
+st.markdown(
+    f"<section class='lake-hero'><h1>{hero_name}와 옥탑방에서</h1>"
+    f"<p>{catchphrase}</p><p>{world}</p></section>",
+    unsafe_allow_html=True,
+)
+image_urls = [image_url(path) for path in profile.get("image_urls", [])]
 
 chat_tab, schedule_tab, memo_tab, profile_tab = st.tabs(["대화", "일정", "내 메모", "프로필"])
 
@@ -133,70 +127,92 @@ with chat_tab:
         show_api_error(error)
         messages = []
 
+    st.markdown(CHAT_CSS, unsafe_allow_html=True)
+    avatar = next(iter(image_urls), None)
+
     if not messages:
         st.info(f"{profile['name']}에게 먼저 인사해 봐.")
-    for message in messages:
-        role = "assistant" if message["role"] == "assistant" else "user"
-        with st.chat_message(role):
-            st.markdown(message["content"])
-            if message.get("image_url"):
-                st.image(image_url(message["image_url"]), width=300)
+    else:
+        st.markdown(
+            "<div class='chat-log'>"
+            + "".join(
+                chat_bubble(
+                    "user" if message["role"] == "user" else "assistant",
+                    message_body(message["content"], image_url(message.get("image_url"))),
+                    avatar,
+                )
+                for message in messages
+            )
+            + "</div>",
+            unsafe_allow_html=True,
+        )
 
     pending_chat = st.session_state.get("pending_chat")
 
+    if pending_chat and pending_chat["idol_id"] == profile["id"]:
+        st.markdown(
+            "<div class='chat-log'>"
+            + chat_bubble("user", message_body(pending_chat["content"]))
+            + "</div>",
+            unsafe_allow_html=True,
+        )
+        notice_box = st.empty()
+        reply_box = st.empty()
+
+        def draw_reply(body_html: str) -> None:
+            reply_box.markdown(
+                "<div class='chat-log'>" + chat_bubble("assistant", body_html, avatar) + "</div>",
+                unsafe_allow_html=True,
+            )
+
+        draw_reply(TYPING_DOTS)
+        pieces: list[str] = []
+        status_count = 0
+        done = False
+        try:
+            for name, payload in api_stream(
+                "POST",
+                f"/idols/{profile['id']}/messages/stream",
+                token=token,
+                json={"content": pending_chat["content"]},
+            ):
+                if name == "status":
+                    status_count += 1
+                    # 안내를 여러 번 보내는 건 사진뿐이라, 두 번째부터 긴 대기를 알립니다
+                    if status_count == 2:
+                        notice_box.caption(
+                            "사진은 1분쯤 걸려요. "
+                            "기다리는 동안 다른 탭을 누르면 대화가 저장되지 않아요."
+                        )
+                    draw_reply(
+                        f"<span class='chat-status'>🎸 {escape(payload['text'])}</span> "
+                        + TYPING_DOTS
+                    )
+                elif name == "token":
+                    pieces.append(payload["text"])
+                    draw_reply(message_body("".join(pieces)) + " " + TYPING_DOTS)
+                elif name == "done":
+                    notice_box.empty()
+                    draw_reply(
+                        message_body("".join(pieces), image_url(payload.get("image_url")))
+                    )
+                    done = True
+        except (ApiError, ApiConnectionError) as error:
+            st.session_state["chat_error"] = str(error)
+        else:
+            if not done:
+                st.session_state["chat_error"] = "답변이 끝까지 오지 않았어요. 다시 시도해 주세요."
+        st.session_state.pop("pending_chat", None)
+        st.rerun()
+
+    # 입력창은 메신저처럼 대화 맨 아래에 둡니다
     if prompt := st.chat_input(
         f"{profile['name']}에게 말 걸기",
         key="fan_chat_input",
         disabled=bool(pending_chat),
     ):
         st.session_state["pending_chat"] = {"idol_id": profile["id"], "content": prompt}
-        st.session_state["speaking_idol_id"] = profile["id"]
         st.rerun()
-
-    if pending_chat and pending_chat["idol_id"] == profile["id"]:
-        with st.chat_message("user"):
-            st.markdown(pending_chat["content"])
-        with st.chat_message("assistant"):
-            with st.spinner(f"{profile['name']}가 답하는 중…"):
-                notice_box = st.empty()
-                status_box = st.empty()
-                progress = {"done": False, "status_count": 0}
-
-                def idol_tokens():
-                    """안내는 status_box 에 띄우고, 답의 글 조각만 넘깁니다."""
-                    for name, payload in api_stream(
-                        "POST",
-                        f"/idols/{profile['id']}/messages/stream",
-                        token=token,
-                        json={"content": pending_chat["content"]},
-                    ):
-                        if name == "status":
-                            progress["status_count"] += 1
-                            # 안내를 여러 번 보내는 건 사진뿐이라, 두 번째부터 긴 대기를 알립니다
-                            if progress["status_count"] == 2:
-                                notice_box.caption(
-                                    "사진은 1분쯤 걸려요. "
-                                    "기다리는 동안 다른 탭을 누르면 대화가 저장되지 않아요."
-                                )
-                            status_box.markdown(f"🎸 _{payload['text']}_")
-                        elif name == "token":
-                            status_box.empty()
-                            yield payload["text"]
-                        elif name == "done":
-                            notice_box.empty()
-                            status_box.empty()
-                            progress["done"] = True
-
-                try:
-                    st.write_stream(idol_tokens())
-                except (ApiError, ApiConnectionError) as error:
-                    st.session_state["chat_error"] = str(error)
-                else:
-                    if not progress["done"]:
-                        st.session_state["chat_error"] = "답변이 끝까지 오지 않았어요. 다시 시도해 주세요."
-            st.session_state.pop("pending_chat", None)
-            st.session_state.pop("speaking_idol_id", None)
-            st.rerun()
 
 with schedule_tab:
     st.subheader("이번 달 옥탑방 일정")
