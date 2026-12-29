@@ -37,9 +37,9 @@ POST {{host}}/auth/signup
 Content-Type: application/json
 
 {
-  "username": "day16_fan1",
-  "password": "fanpass1",
-  "nickname": "별빛팬님"
+  "username": "fanfan2",
+  "password": "12341234",
+  "nickname": "팬 3호"
 }
 
 ### 중복 아이디 가입: 409
@@ -68,8 +68,8 @@ POST {{host}}/auth/login
 Content-Type: application/json
 
 {
-  "username": "day16_fan1",
-  "password": "fanpass1"
+  "username": "fanfan2",
+  "password": "12341234"
 }
 
 ### 틀린 비밀번호 로그인: 401과 WWW-Authenticate: Bearer

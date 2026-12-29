@@ -4,7 +4,7 @@ from datetime import date
 from html import escape
 
 import streamlit as st
-from api_client import ApiConnectionError, ApiError, api_request, image_url
+from api_client import ApiConnectionError, ApiError, api_request, api_stream, image_url
 
 token = st.session_state["access_token"]
 
@@ -142,29 +142,61 @@ with chat_tab:
             if message.get("image_url"):
                 st.image(image_url(message["image_url"]), width=300)
 
-    if prompt := st.chat_input(f"{profile['name']}에게 말 걸기", key="fan_chat_input"):
+    pending_chat = st.session_state.get("pending_chat")
+
+    if prompt := st.chat_input(
+        f"{profile['name']}에게 말 걸기",
+        key="fan_chat_input",
+        disabled=bool(pending_chat),
+    ):
         st.session_state["pending_chat"] = {"idol_id": profile["id"], "content": prompt}
         st.session_state["speaking_idol_id"] = profile["id"]
         st.rerun()
 
-    pending_chat = st.session_state.get("pending_chat")
     if pending_chat and pending_chat["idol_id"] == profile["id"]:
         with st.chat_message("user"):
             st.markdown(pending_chat["content"])
         with st.chat_message("assistant"):
-            with st.spinner("답변과 사진을 준비하고 있어요. 최대 2분 정도 걸릴 수 있어요…"):
-                try:
-                    api_request(
+            with st.spinner(f"{profile['name']}가 답하는 중…"):
+                notice_box = st.empty()
+                status_box = st.empty()
+                progress = {"done": False, "status_count": 0}
+
+                def idol_tokens():
+                    """안내는 status_box 에 띄우고, 답의 글 조각만 넘깁니다."""
+                    for name, payload in api_stream(
                         "POST",
-                        f"/idols/{profile['id']}/messages",
+                        f"/idols/{profile['id']}/messages/stream",
                         token=token,
                         json={"content": pending_chat["content"]},
-                    )
+                    ):
+                        if name == "status":
+                            progress["status_count"] += 1
+                            # 안내를 여러 번 보내는 건 사진뿐이라, 두 번째부터 긴 대기를 알립니다
+                            if progress["status_count"] == 2:
+                                notice_box.caption(
+                                    "사진은 1분쯤 걸려요. "
+                                    "기다리는 동안 다른 탭을 누르면 대화가 저장되지 않아요."
+                                )
+                            status_box.markdown(f"🎸 _{payload['text']}_")
+                        elif name == "token":
+                            status_box.empty()
+                            yield payload["text"]
+                        elif name == "done":
+                            notice_box.empty()
+                            status_box.empty()
+                            progress["done"] = True
+
+                try:
+                    st.write_stream(idol_tokens())
                 except (ApiError, ApiConnectionError) as error:
                     st.session_state["chat_error"] = str(error)
-                st.session_state.pop("pending_chat", None)
-                st.session_state.pop("speaking_idol_id", None)
-                st.rerun()
+                else:
+                    if not progress["done"]:
+                        st.session_state["chat_error"] = "답변이 끝까지 오지 않았어요. 다시 시도해 주세요."
+            st.session_state.pop("pending_chat", None)
+            st.session_state.pop("speaking_idol_id", None)
+            st.rerun()
 
 with schedule_tab:
     st.subheader("이번 달 옥탑방 일정")

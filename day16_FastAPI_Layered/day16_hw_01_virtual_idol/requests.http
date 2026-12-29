@@ -68,8 +68,8 @@ POST {{host}}/auth/login
 Content-Type: application/json
 
 {
-  "username": "day16_fan1",
-  "password": "fanpass1"
+  "username": "sar9710",
+  "password": "12341234"
 }
 
 ### 틀린 비밀번호 로그인: 401과 WWW-Authenticate: Bearer
